@@ -116,8 +116,10 @@ export async function sendOverLink(
   signal: AbortSignal,
 ): Promise<Outcome> {
   let failure: Outcome = 'not_sent'
+  let stage = 'open'
   try {
     const { write, read } = await openChannel(socket, signal)
+    stage = 'register'
     const registration = crypto.randomUUID()
     await write(requestEnvelope(controlStream, '/link-control', []))
     await write(
@@ -166,12 +168,17 @@ export async function sendOverLink(
           if (reply.error || reply.ok === false)
             throw new Error('Muse rejected gadget registration')
           awaitingStream = lookupStream
+          stage = 'subscribe'
           await write(subscribeRequest(lookupStream, sessionId))
         }
       } else if (frame.stream === lookupStream) {
-        if (!chatExists(frame.status)) return 'side_chat_missing'
+        if (!chatExists(frame.status)) {
+          console.log('mk-link-stage', 'lookup', 'status', frame.status)
+          return 'side_chat_missing'
+        }
         if (!frame.ended) await write(cancelEnvelope(lookupStream))
         awaitingStream = postStream
+        stage = 'post'
         const headers: [string, string][] = [
           ['Content-Type', 'application/json'],
           ['x-request-id', crypto.randomUUID()],
@@ -216,7 +223,8 @@ export async function sendOverLink(
         }
       }
     }
-  } catch {
+  } catch (error) {
+    console.log('mk-send-error', 'stage', stage, error instanceof Error ? error.message : String(error))
     return failure
   }
 }
@@ -239,11 +247,17 @@ async function withLink<T>(
     })
     socket = (response as Response & { webSocket?: typeof socket }).webSocket
     if (response.status !== 101 || !socket) {
+      console.log('mk-link-upgrade-failed', 'status', response.status)
       await response.body?.cancel()
       throw new Error('Muse Link upgrade failed')
     }
     socket.accept()
     return await run(socket, controller.signal)
+  } catch (error) {
+    if (!(error instanceof Error && error.message === 'Muse Link upgrade failed')) {
+      console.log('mk-link-error', error instanceof Error ? error.message : String(error))
+    }
+    throw error
   } finally {
     clearTimeout(timer)
     controller.abort()
