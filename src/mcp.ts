@@ -4,6 +4,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import { z } from 'zod'
 import { sideChatId } from './muse-device.ts'
 import type { Inbox } from './inbox.ts'
+import type { WorkerEnv } from './webhook.ts'
 
 export type McpRole = 'read' | 'admin' | 'recovery'
 
@@ -36,6 +37,7 @@ export async function handleMcp(
   request: Request,
   inbox: DeliveryControls,
   role: McpRole,
+  env?: WorkerEnv['Bindings'],
 ): Promise<Response> {
   const origin = request.headers.get('Origin')
   if (origin !== null && origin !== new URL(request.url).origin) {
@@ -220,6 +222,40 @@ export async function handleMcp(
       },
     )
 
+    server.registerTool(
+      'send_telegram_message',
+      {
+        description:
+          'Send a plain-text Telegram message from the bot to the configured owner chat. Use this to answer the owner in Telegram after a Telegram notification arrives in a side chat. Supports up to 4000 characters.',
+        inputSchema: {
+          text: z.string().min(1).max(4000).describe('Plain text message to send to the owner in Telegram.'),
+        },
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: false,
+          openWorldHint: true,
+        },
+      },
+      async ({ text }) => {
+        const token = env?.TELEGRAM_BOT_TOKEN
+        const chat = (env?.TELEGRAM_CHAT_ID ?? env?.TELEGRAM_ALLOWED_USER_ID ?? '').split(',')[0]?.trim()
+        if (!token) return failure('Set TELEGRAM_BOT_TOKEN in the Worker secrets.')
+        if (!chat) return failure('Set TELEGRAM_CHAT_ID or TELEGRAM_ALLOWED_USER_ID in the Worker secrets.')
+        const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ chat_id: chat, text }),
+        })
+        const body = (await response.json().catch(() => null)) as
+          | { ok?: boolean; result?: { message_id?: number }; description?: string }
+          | null
+        if (!response.ok || !body?.ok) {
+          return failure(`Telegram refused the message: ${body?.description ?? 'HTTP ' + response.status}`)
+        }
+        return result({ sent: true, message_id: body.result?.message_id ?? null })
+      },
+    )
   }
 
   const transport = new WebStandardStreamableHTTPServerTransport({
