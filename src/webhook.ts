@@ -6,6 +6,7 @@ import type { Inbox, MuseBindings } from './inbox.ts'
 export type WorkerEnv = {
   Bindings: MuseBindings & {
     INBOX: DurableObjectNamespace<Inbox>
+    AI?: { run: (model: string, input: Record<string, unknown>) => Promise<unknown> }
     HOOK_TOKEN?: string
     MCP_TOKEN?: string
     MCP_ADMIN_TOKEN: string
