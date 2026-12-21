@@ -134,7 +134,7 @@ browser.post('/', bodyLimit({ maxSize: 4 * 1024 }), async c => {
       typeof value !== 'string' || (action !== 'send_code' && !value) || value.length > 1024)
     return c.text(setupFailureText(setupLanguage(c.req.raw), 'step'), 400)
   const view = await inbox(c.env).advanceBrowserSetup(token, action, value)
-  return view ? c.redirect(`/v1/setup/browser?lang=${setupLanguage(c.req.raw)}`, 303) : c.text(setupFailureText(setupLanguage(c.req.raw)), 410)
+  return view ? c.redirect(`/v1/setup/browser?lang=${setupLanguage(c.req.raw)}`, 303) : c.text(setupFailureText(setupLanguage(c.req.raw), 'session'), 410)
 })
 app.route('/v1/setup/browser', browser)
 
