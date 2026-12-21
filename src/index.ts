@@ -8,6 +8,7 @@ import { timingSafeEqual } from 'hono/utils/buffer'
 import { distinctBearerTokens } from './bearer-tokens.ts'
 import { browserSetupHeaders, browserSetupPage, setupFailureText, setupLanguage } from './browser-setup-page.ts'
 import { handleMcp, type McpRole } from './mcp.ts'
+import { mediaHandler } from './media.ts'
 import { registerProvider } from './provider.ts'
 import { settingsHeaders, settingsLanding, settingsPage } from './settings-page.ts'
 import { github } from './providers/github.ts'
@@ -41,6 +42,8 @@ registerProvider(app, 'telegram', telegram)
 registerProvider(app, 'twilio', twilio)
 registerProvider(app, 'wecom', wecom, ['GET', 'POST'])
 registerProvider(app, 'x', x, ['GET', 'POST'])
+
+app.get('/v1/media/:token', mediaHandler)
 
 app.post(
   '/v1/hooks/custom',
