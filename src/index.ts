@@ -46,6 +46,27 @@ registerProvider(app, 'x', x, ['GET', 'POST'])
 
 app.get('/v1/media/:token', mediaHandler)
 
+app.get('/health', async (c) => {
+  const env = c.env as Record<string, unknown>
+  let musePaired = false
+  try {
+    const status: any = await inbox(c.env).getSetupStatus()
+    musePaired = Boolean(status?.deviceConfigured ?? status?.ready ?? false)
+  } catch {}
+  return c.json({
+    app: 'muse-on-telegram',
+    ok: true,
+    telegramConfigured: Boolean(env.TELEGRAM_BOT_TOKEN),
+    webhookSecretSet: Boolean(env.TELEGRAM_WEBHOOK_SECRET),
+    allowedUserSet: Boolean(env.TELEGRAM_ALLOWED_USER_ID),
+    chatIdSet: Boolean(env.TELEGRAM_CHAT_ID),
+    mcpAdminTokenSet: Boolean(env.MCP_ADMIN_TOKEN),
+    encryptionKeySet: Boolean(env.CREDENTIAL_ENCRYPTION_KEY),
+    museSdkTokenSet: Boolean(env.MUSE_SDK_TOKEN),
+    musePaired,
+  })
+})
+
 app.post(
   '/v1/hooks/custom',
   bodyLimit({ maxSize: 32 * 1024 }),
