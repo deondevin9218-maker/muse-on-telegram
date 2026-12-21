@@ -8,6 +8,7 @@
     "enabled": true,
     "logs": { "enabled": true, "invocation_logs": true }
   },
+  "ai": { "binding": "AI" },
   "triggers": { "crons": ["*/5 * * * *"] },
   "durable_objects": {
     "bindings": [{ "name": "INBOX", "class_name": "Inbox" }]
