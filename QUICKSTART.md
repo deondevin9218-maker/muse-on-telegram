@@ -1,6 +1,6 @@
-# MuseKnock + Telegram quick start
+# MuseKnock TG quick start
 
-This repo starts as a copy of [Code-Hex/MuseKnock](https://github.com/Code-Hex/MuseKnock) (MIT-style community project, not a Meta product) with extra features added on top:
+MuseKnock TG (built on [Code-Hex/MuseKnock](https://github.com/Code-Hex/MuseKnock), a community MIT-licensed project, not a Meta product) adds:
 
 - **Telegram two-way**: messages you send to your Telegram bot arrive in a Muse side chat, and Muse can reply to you in the same Telegram chat (text, photo, video, document, audio).
 - **Owner-only**: only the Telegram user ID you configure can reach Muse; anyone else who messages the bot is ignored.
@@ -20,7 +20,7 @@ You get your own Worker, your own Telegram bot and your own Muse account. Nothin
 
 ### 1. Deploy the Worker
 
-Open this link and follow the wizard: **https://deploy.workers.cloudflare.com/?url=https://github.com/deondevin9218-maker/museknock**
+Open this link and follow the wizard: **https://deploy.workers.cloudflare.com/?url=https://github.com/deondevin9218-maker/museknock-tg**
 
 - Sign in to Cloudflare, connect GitHub, pick a name (for example `museknock`).
 - When it asks for secrets, add these three:
@@ -90,7 +90,7 @@ Send your bot a message in Telegram. It should appear in the Alerts chat within 
 ## Notes and tips
 
 - The deploy wizard creates your own copy of this repo on GitHub; Cloudflare rebuilds and redeploys on every push to `main`, and keeps your secrets.
-- Keep `MCP_ADMIN_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` and the other tokens different from each other - the Worker refuses to start-up requests if they match.
+- Keep `MCP_ADMIN_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` and the other tokens different from each other - the Worker refuses requests if they match.
 - A one-time browser setup link expires in about 10 minutes and works once; if it expires, just ask Muse for a fresh one.
 - If Muse stops answering in Telegram, open the Alerts chat in Muse and check for a pending approval card (Allow once / Always allow this site).
 - Sign-in to the browser setup page is handled by the Worker on your behalf; your password goes only to Muse over HTTPS and is not stored.
