@@ -16,6 +16,9 @@ export type WorkerEnv = {
     LINE_CHANNEL_SECRET?: string
     TWILIO_AUTH_TOKEN?: string
     TELEGRAM_WEBHOOK_SECRET?: string
+    TELEGRAM_BOT_TOKEN?: string
+    TELEGRAM_ALLOWED_USER_ID?: string
+    TELEGRAM_CHAT_ID?: string
     WECOM_TOKEN?: string
     WECOM_ENCODING_AES_KEY?: string
     WECOM_CORP_ID?: string
