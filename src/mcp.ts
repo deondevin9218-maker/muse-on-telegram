@@ -226,9 +226,11 @@ export async function handleMcp(
       'send_telegram_message',
       {
         description:
-          'Send a plain-text Telegram message from the bot to the configured owner chat. Use this to answer the owner in Telegram after a Telegram notification arrives in a side chat. Supports up to 4000 characters.',
+          'Send a Telegram message from the bot to the configured owner chat. Give text for a plain message, and/or photo_url or video_url (direct public HTTPS file links) with an optional caption. Use this to answer the owner in Telegram after a Telegram notification arrives in a side chat.',
         inputSchema: {
-          text: z.string().min(1).max(4000).describe('Plain text message to send to the owner in Telegram.'),
+          text: z.string().min(1).max(4000).optional().describe('Plain text message, or the caption when a photo or video is sent.'),
+          photo_url: z.string().url().optional().describe('Direct HTTPS URL of a photo to send.'),
+          video_url: z.string().url().optional().describe('Direct HTTPS URL of a video to send.'),
         },
         annotations: {
           readOnlyHint: false,
@@ -237,23 +239,32 @@ export async function handleMcp(
           openWorldHint: true,
         },
       },
-      async ({ text }) => {
+      async ({ text, photo_url, video_url }) => {
         const token = env?.TELEGRAM_BOT_TOKEN
         const chat = (env?.TELEGRAM_CHAT_ID ?? env?.TELEGRAM_ALLOWED_USER_ID ?? '').split(',')[0]?.trim()
         if (!token) return failure('Set TELEGRAM_BOT_TOKEN in the Worker secrets.')
         if (!chat) return failure('Set TELEGRAM_CHAT_ID or TELEGRAM_ALLOWED_USER_ID in the Worker secrets.')
-        const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        if (!text && !photo_url && !video_url) return failure('Give text, photo_url or video_url.')
+        const method = video_url ? 'sendVideo' : photo_url ? 'sendPhoto' : 'sendMessage'
+        const payload: Record<string, unknown> = { chat_id: chat }
+        if (video_url) payload.video = video_url
+        if (photo_url) payload.photo = photo_url
+        if (text) {
+          if (video_url || photo_url) payload.caption = text.slice(0, 1024)
+          else payload.text = text
+        }
+        const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ chat_id: chat, text }),
+          body: JSON.stringify(payload),
         })
         const body = (await response.json().catch(() => null)) as
           | { ok?: boolean; result?: { message_id?: number }; description?: string }
           | null
         if (!response.ok || !body?.ok) {
-          return failure(`Telegram refused the message: ${body?.description ?? 'HTTP ' + response.status}`)
+          return failure(`Telegram refused the ${method}: ${body?.description ?? 'HTTP ' + response.status}`)
         }
-        return result({ sent: true, message_id: body.result?.message_id ?? null })
+        return result({ sent: true, kind: method, message_id: body.result?.message_id ?? null })
       },
     )
   }
