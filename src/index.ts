@@ -11,6 +11,7 @@ import { handleMcp, type McpRole } from './mcp.ts'
 import { mediaHandler } from './media.ts'
 import { registerProvider } from './provider.ts'
 import { settingsHeaders, settingsLanding, settingsPage } from './settings-page.ts'
+import { telegramMediaHandler } from './telegram-media.ts'
 import { github } from './providers/github.ts'
 import { line } from './providers/line.ts'
 import { slack } from './providers/slack.ts'
@@ -84,6 +85,12 @@ app.post('/v1/setup/reset', checkTokenRoles, adminAuth, async c => {
   return c.body(null, 204)
 })
 
+app.post(
+  '/v1/telegram/media',
+  bearerAuth<WorkerEnv>({ verifyToken: (token, c) => matches(token, c.env.MCP_ADMIN_TOKEN) }),
+  telegramMediaHandler,
+)
+
 const browser = new Hono<WorkerEnv>()
 browser.use('*', async (c, next) => {
   for (const [name, value] of Object.entries(browserSetupHeaders)) c.header(name, value)
@@ -127,7 +134,7 @@ browser.post('/', bodyLimit({ maxSize: 4 * 1024 }), async c => {
       typeof value !== 'string' || (action !== 'send_code' && !value) || value.length > 1024)
     return c.text(setupFailureText(setupLanguage(c.req.raw), 'step'), 400)
   const view = await inbox(c.env).advanceBrowserSetup(token, action, value)
-  return view ? c.redirect(`/v1/setup/browser?lang=${setupLanguage(c.req.raw)}`, 303) : c.text(setupFailureText(setupLanguage(c.req.raw), 'session'), 410)
+  return view ? c.redirect(`/v1/setup/browser?lang=${setupLanguage(c.req.raw)}`, 303) : c.text(setupFailureText(setupLanguage(c.req.raw)), 410)
 })
 app.route('/v1/setup/browser', browser)
 
