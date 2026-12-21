@@ -229,7 +229,7 @@ mcp.use(
     },
   }),
 )
-mcp.all('/', (c) => handleMcp(c.req.raw, inbox(c.env), c.get('role')))
+mcp.all('/', (c) => handleMcp(c.req.raw, inbox(c.env), c.get('role'), c.env))
 app.route('/mcp', mcp)
 
 export default {
