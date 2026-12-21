@@ -1,6 +1,6 @@
-# MuseKnock TG quick start
+# MuseWire quick start
 
-MuseKnock TG (built on [Code-Hex/MuseKnock](https://github.com/Code-Hex/MuseKnock), a community MIT-licensed project, not a Meta product) adds:
+MuseWire (built on [Code-Hex/MuseKnock](https://github.com/Code-Hex/MuseKnock), a community project, not a Meta product) gives your Muse AI agent a Telegram line:
 
 - **Telegram two-way**: messages you send to your Telegram bot arrive in a Muse side chat, and Muse can reply to you in the same Telegram chat (text, photo, video, document, audio).
 - **Owner-only**: only the Telegram user ID you configure can reach Muse; anyone else who messages the bot is ignored.
@@ -20,14 +20,14 @@ You get your own Worker, your own Telegram bot and your own Muse account. Nothin
 
 ### 1. Deploy the Worker
 
-Open this link and follow the wizard: **https://deploy.workers.cloudflare.com/?url=https://github.com/deondevin9218-maker/museknock-tg**
+Open this link and follow the wizard: **https://deploy.workers.cloudflare.com/?url=https://github.com/deondevin9218-maker/musewire**
 
-- Sign in to Cloudflare, connect GitHub, pick a name (for example `museknock`).
+- Sign in to Cloudflare, connect GitHub, pick a name (for example `musewire` or `museknock`).
 - When it asks for secrets, add these three:
   - `MCP_ADMIN_TOKEN` - make up a long random string (letters and digits, 32+ characters). Keep a copy.
   - `CREDENTIAL_ENCRYPTION_KEY` - 64 random hexadecimal characters (0-9, a-f). Keep a copy.
   - `MUSE_SDK_TOKEN` - from https://gadgets.muse.ai/settings/sdk-tokens (create a token; Muse allows one active token per account).
-- When the build says **Ready**, note your Worker URL, something like `https://museknock.YOURNAME.workers.dev`.
+- When the build says **Ready**, note your Worker URL, something like `https://musewire.YOURNAME.workers.dev`.
 
 ### 2. Create your Telegram bot
 
@@ -51,7 +51,7 @@ Save (the Worker redeploys by itself).
 
 ### 4. Connect Muse
 
-1. On muse.ai, ask Muse in the chat: **"Add a custom connector named MuseKnock for https://YOUR-WORKER-URL/mcp with Bearer token <your MCP_ADMIN_TOKEN>"**.
+1. On muse.ai, ask Muse in the chat: **"Add a custom connector named MuseWire for https://YOUR-WORKER-URL/mcp with Bearer token <your MCP_ADMIN_TOKEN>"**.
 2. Muse shows a Connect card; open it and paste the token in the secure field.
 3. Create a side chat for notifications (for example **Alerts**) and, in that chat, ask Muse: **"Create a browser setup link for this chat with MuseKnock."**
 4. Open the link Muse gives you (open it right away - it expires in about 10 minutes), enter your Muse email, then your password and the code it emails you. This pairs the Worker with your Muse account and registers the Alerts chat.
@@ -70,7 +70,7 @@ The page should say `{"ok":true,"result":true,"description":"Webhook was set"}`.
 
 In the Alerts chat tell Muse:
 
-> Your MuseKnock custom connector has a tool called send_telegram_message. Refresh the connector's tool list. From now on, when a Telegram notification arrives here, answer me by calling send_telegram_message with your reply. If you generate a video or photo for a Telegram request, send it with POST https://YOUR-WORKER-URL/v1/telegram/media?kind=video&caption=... (raw file bytes as the body, Authorization: Bearer <the MuseKnock admin token>, Content-Type like video/mp4).
+> Your MuseKnock custom connector has a tool called send_telegram_message. Refresh the connector's tool list. From now on, when a Telegram notification arrives here, answer me by calling send_telegram_message with your reply. If you generate a video or photo for a Telegram request, send it with POST https://YOUR-WORKER-URL/v1/telegram/media?kind=video&caption=... (raw file bytes as the body, Authorization: Bearer <the MuseWire admin token>, Content-Type like video/mp4).
 
 Approve any permission cards Muse shows ("Share info with YOUR-WORKER-URL", "Always allow this site" is what makes later replies silent).
 
