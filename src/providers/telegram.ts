@@ -41,6 +41,33 @@ function extractMedia(message: z.infer<typeof messageSchema>): MediaInfo | null 
   return null
 }
 
+function toBase64(bytes: Uint8Array): string {
+  let s = ''
+  const step = 0x8000
+  for (let i = 0; i < bytes.length; i += step) {
+    s += String.fromCharCode(...bytes.subarray(i, i + step))
+  }
+  return btoa(s)
+}
+
+async function transcribeVoice(botToken: string, fileId: string, ai: NonNullable<WorkerEnv['Bindings']['AI']>): Promise<string | null> {
+  try {
+    const info = await fetch(`https://api.telegram.org/bot${botToken}/getFile?file_id=${encodeURIComponent(fileId)}`)
+    const body = (await info.json().catch(() => null)) as { ok?: boolean; result?: { file_path?: string } } | null
+    const filePath = body?.result?.file_path
+    if (!info.ok || !body?.ok || !filePath) return null
+    const file = await fetch(`https://api.telegram.org/file/bot${botToken}/${filePath}`)
+    if (!file.ok) return null
+    const audio = toBase64(new Uint8Array(await file.arrayBuffer()))
+    const result = await ai.run('@cf/openai/whisper-large-v3-turbo', { audio })
+    const text = result && typeof result === 'object' && 'text' in result ? (result as { text?: unknown }).text : undefined
+    return typeof text === 'string' && text.trim() ? text.trim() : null
+  } catch (error) {
+    console.log('mk-transcribe-error', error instanceof Error ? error.message : String(error))
+    return null
+  }
+}
+
 export async function telegram(
   request: Request,
   env: WorkerEnv['Bindings'],
@@ -69,6 +96,15 @@ export async function telegram(
   const media = extractMedia(message.data)
   if (media) {
     const url = await signedMediaUrl(new URL(request.url).origin, secret, media.fileId, media.kind)
+    let note = 'The media file can be downloaded from url (valid 24 hours).'
+    if (['voice', 'audio', 'video_note', 'video'].includes(media.kind) && env.AI && env.TELEGRAM_BOT_TOKEN) {
+      const transcript = await transcribeVoice(env.TELEGRAM_BOT_TOKEN, media.fileId, env.AI)
+      if (transcript) {
+        note += `\nTranscript of the audio (speech to text): ${transcript}`
+      } else {
+        note += '\nNo transcript available (audio may have no speech or transcription failed).'
+      }
+    }
     payload = {
       ...message.data,
       media: {
@@ -76,7 +112,7 @@ export async function telegram(
         ...(media.file_name ? { file_name: media.file_name } : {}),
         ...(media.mime_type ? { mime_type: media.mime_type } : {}),
         url,
-        note: 'The media file can be downloaded from url (valid 24 hours).',
+        note,
       },
     }
   }
