@@ -31,6 +31,13 @@ export async function telegram(
   if (!type) return { response }
   const message = messageSchema.safeParse(update.data[type])
   if (!message.success) throw new HTTPException(400, { message: 'Invalid Telegram message' })
+  const allowed = (env.TELEGRAM_ALLOWED_USER_ID ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean)
+  if (allowed.length && !allowed.includes(String(message.data.from?.id ?? message.data.chat.id))) {
+    return { response }
+  }
   return {
     events: [{ key: String(update.data.update_id), type, text: JSON.stringify(message.data) }],
     response,
