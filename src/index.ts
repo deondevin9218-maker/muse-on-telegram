@@ -213,6 +213,12 @@ settings.post('/', bodyLimit({ maxSize: 4 * 1024 }), async c => {
     return values.length === 1 ? values[0] : undefined
   }
   const action = one('action')
+  if (action === 'reset') {
+    const result = await stub.resetSetup()
+    if (result === 'managed_by_secrets') return c.text('Remove MUSE_NODE_ID and MUSE_REFRESH_TOKEN secrets before resetting.', 409)
+    if (result === 'unavailable') return c.text('Credential storage unavailable.', 503)
+    return c.text('Pairing reset. Tell Muse to create a fresh setup link for this chat.', 200)
+  }
   if (action === 'register_chat') {
     const name = settingsName.safeParse(one('name'))
     const chat = one('sessionId')
