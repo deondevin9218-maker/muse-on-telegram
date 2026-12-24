@@ -7,6 +7,7 @@ import { bearerAuth } from 'hono/bearer-auth'
 import { timingSafeEqual } from 'hono/utils/buffer'
 import { distinctBearerTokens } from './bearer-tokens.ts'
 import { browserSetupHeaders, browserSetupPage, setupFailureText, setupLanguage } from './browser-setup-page.ts'
+import { emailToTelegram } from './email.ts'
 import { handleMcp, type McpRole } from './mcp.ts'
 import { mediaHandler } from './media.ts'
 import { registerProvider } from './provider.ts'
@@ -268,58 +269,6 @@ mcp.use(
 )
 mcp.all('/', (c) => handleMcp(c.req.raw, inbox(c.env), c.get('role'), c.env))
 app.route('/mcp', mcp)
-
-function decodeQuotedPrintable(value: string) {
-  return value
-    .replace(/=\r?\n/g, '')
-    .replace(/=([0-9A-Fa-f]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
-}
-
-function emailBody(raw: string) {
-  const split = raw.search(/\r?\n\r?\n/)
-  const head = split >= 0 ? raw.slice(0, split) : ''
-  let body = split >= 0 ? raw.slice(split).trim() : raw
-  const boundary = head.match(/boundary="?([^";\r\n]+)"?/i)?.[1]
-  if (boundary) {
-    for (const part of body.split('--' + boundary)) {
-      if (/content-type:\s*text\/plain/i.test(part)) { body = part; break }
-    }
-  }
-  const partSplit = body.search(/\r?\n\r?\n/)
-  if (partSplit >= 0) body = body.slice(partSplit).trim()
-  if (/content-transfer-encoding:\s*quoted-printable/i.test(head + body)) body = decodeQuotedPrintable(body)
-  if (/content-transfer-encoding:\s*base64/i.test(head + body)) {
-    try { body = atob(body.replace(/\s+/g, '')) } catch {}
-  }
-  return body
-    .replace(/<style[\s\S]*?<\/style>/gi, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/\r\n/g, '\n')
-    .split('\n')
-    .filter(line => !line.trim().startsWith('>'))
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-}
-
-async function emailToTelegram(message: any, env: WorkerEnv['Bindings']) {
-  try {
-    const raw = await new Response(message.raw).text()
-    const subject = message.headers.get('subject') || '(no subject)'
-    const body = emailBody(raw)
-    const text = `Email to alerts@hifz.page\nFrom: ${message.from}\nSubject: ${subject}\n\n${body}`.slice(0, 3900)
-    const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: env.TELEGRAM_ALLOWED_USER_ID || env.TELEGRAM_CHAT_ID, text }),
-    })
-    if (!response.ok) console.log('mk-email-telegram-failed', response.status)
-    else console.log('mk-email-telegram-sent')
-  } catch (error) {
-    console.log('mk-email-telegram-error', error instanceof Error ? error.message : String(error))
-  }
-}
 
 export default {
   fetch: app.fetch,
